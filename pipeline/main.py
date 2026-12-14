@@ -1,0 +1,54 @@
+
+from ingestion.extract import extract_file
+from transformations.transform import optimize_dtypes_stop_times
+from database.connection import get_connection
+from pipeline.load import load_tables
+
+
+def main():
+    """Execute le pipeline ETL GTFS."""
+
+    conn = None
+
+    try:
+        print("Debut du pipeline ETL...")
+
+        # EXTRACT
+        print("\nExtraction des donnees...")
+
+        routes = extract_file("routes.txt")
+        stops = extract_file("stops.txt")
+        trips = extract_file("trips.txt")
+        stop_times = extract_file("stop_times.txt")
+
+        # TRANSFORM
+        print("\nTransformation des donnees...")
+
+        stop_times = optimize_dtypes_stop_times(stop_times)
+
+        # LOAD
+        print("\nChargement dans PostgreSQL...")
+
+        dataframes = {
+            "routes": routes,
+            "stops": stops,
+            "trips": trips,
+            "stop_times": stop_times
+        }
+
+        conn = get_connection()
+        load_tables(conn, dataframes)
+
+        print("\nPipeline ETL termine avec succes !")
+
+    except Exception as error:
+        print(f"\nErreur dans le pipeline ETL : {error}")
+        raise
+
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+if __name__ == "__main__":
+    main()
