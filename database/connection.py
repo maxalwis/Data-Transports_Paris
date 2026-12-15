@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 def get_connection():
     """Etablit une connexion a PostgreSQL."""
 
-    load_dotenv()
+    load_dotenv(override=False)
 
     conn = psycopg.connect(
         host=os.getenv("DB_HOST"),

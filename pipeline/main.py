@@ -1,9 +1,14 @@
 
 from ingestion.extract import extract_file
-from transformations.transform import optimize_dtypes_stop_times
+from transformations.transform import (
+    optimize_dtypes_stop_times,
+    validate_primary_key,
+    validate_composite_primary_key,
+    validate_foreign_key
+)
 from database.connection import get_connection
 from pipeline.load import load_tables
-
+from pipeline.verify_load import verify_load
 
 def main():
     """Execute le pipeline ETL GTFS."""
@@ -26,6 +31,31 @@ def main():
 
         stop_times = optimize_dtypes_stop_times(stop_times)
 
+        # VALIDATION
+        print("\nValidation des donnees...")
+
+        validations = [
+            validate_primary_key(routes, "route_id"),
+            validate_primary_key(stops, "stop_id"),
+            validate_primary_key(trips, "trip_id"),
+            validate_composite_primary_key(
+                stop_times,
+                ["trip_id", "stop_sequence"]
+            ),
+            validate_foreign_key(
+                trips, "route_id", routes, "route_id"
+            ),
+            validate_foreign_key(
+                stop_times, "trip_id", trips, "trip_id"
+            ),
+            validate_foreign_key(
+                stop_times, "stop_id", stops, "stop_id"
+            )
+        ]
+
+        if not all(validations):
+            raise ValueError("Les validations ont echoue.")
+
         # LOAD
         print("\nChargement dans PostgreSQL...")
 
@@ -38,6 +68,9 @@ def main():
 
         conn = get_connection()
         load_tables(conn, dataframes)
+
+        print("\nVerification du chargement...")
+        verify_load(conn, dataframes)
 
         print("\nPipeline ETL termine avec succes !")
 
