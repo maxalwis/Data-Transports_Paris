@@ -859,3 +859,9 @@
 {"timestamp":"2026-12-16T22:45:09.836161Z","level":"info","event":"Filling up the DagBag from /opt/airflow/dags/gtfs_etl.py","logger":"airflow.dag_processing.dagbag.BundleDagBag","filename":"dagbag.py","lineno":583}
 {"timestamp":"2026-12-16T22:45:41.265891Z","level":"info","event":"Filling up the DagBag from /opt/airflow/dags/gtfs_etl.py","logger":"airflow.dag_processing.dagbag.BundleDagBag","filename":"dagbag.py","lineno":583}
 {"timestamp":"2026-12-16T22:46:12.730409Z","level":"info","event":"Filling up the DagBag from /opt/airflow/dags/gtfs_etl.py","logger":"airflow.dag_processing.dagbag.BundleDagBag","filename":"dagbag.py","lineno":583}
+{"timestamp":"2026-12-16T22:46:44.249004Z","level":"info","event":"Filling up the DagBag from /opt/airflow/dags/gtfs_etl.py","logger":"airflow.dag_processing.dagbag.BundleDagBag","filename":"dagbag.py","lineno":583}
+{"timestamp":"2026-12-16T22:47:15.703167Z","level":"info","event":"Filling up the DagBag from /opt/airflow/dags/gtfs_etl.py","logger":"airflow.dag_processing.dagbag.BundleDagBag","filename":"dagbag.py","lineno":583}
+{"timestamp":"2026-12-16T22:47:47.273216Z","level":"info","event":"Filling up the DagBag from /opt/airflow/dags/gtfs_etl.py","logger":"airflow.dag_processing.dagbag.BundleDagBag","filename":"dagbag.py","lineno":583}
+{"timestamp":"2026-12-16T22:48:18.680363Z","level":"info","event":"Filling up the DagBag from /opt/airflow/dags/gtfs_etl.py","logger":"airflow.dag_processing.dagbag.BundleDagBag","filename":"dagbag.py","lineno":583}
+{"timestamp":"2026-12-16T22:48:50.242744Z","level":"info","event":"Filling up the DagBag from /opt/airflow/dags/gtfs_etl.py","logger":"airflow.dag_processing.dagbag.BundleDagBag","filename":"dagbag.py","lineno":583}
+{"timestamp":"2026-12-16T22:49:21.655006Z","level":"info","event":"Filling up the DagBag from /opt/airflow/dags/gtfs_etl.py","logger":"airflow.dag_processing.dagbag.BundleDagBag","filename":"dagbag.py","lineno":583}
