@@ -1,6 +1,4 @@
-
 from psycopg import sql
-
 
 def verify_table(conn, df, table):
     """Compare le nombre de lignes Pandas et PostgreSQL."""
@@ -27,8 +25,9 @@ def verify_table(conn, df, table):
     return True
 
 
+
 def verify_load(conn, dataframes):
-    """Verifie les volumes des quatre tables PostgreSQL."""
+    """Verifie les volumes des tables PostgreSQL."""
 
     routes_ok = verify_table(conn, dataframes["routes"], "routes")
     stops_ok = verify_table(conn, dataframes["stops"], "stops")
@@ -36,8 +35,17 @@ def verify_load(conn, dataframes):
     stop_times_ok = verify_table(
         conn, dataframes["stop_times"], "stop_times"
     )
+    validations_ok = verify_table(
+        conn, dataframes["validations"], "validations"
+    )
 
-    if not routes_ok or not stops_ok or not trips_ok or not stop_times_ok:
+    if not all([
+        routes_ok,
+        stops_ok,
+        trips_ok,
+        stop_times_ok,
+        validations_ok
+    ]):
         raise ValueError("Les volumes charges ne correspondent pas.")
 
     print("Verification du chargement terminee avec succes !")

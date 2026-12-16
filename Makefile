@@ -1,33 +1,37 @@
 
-.PHONY: build up down restart logs ps clean rebuild etl db
+.PHONY: build up start down restart logs ps clean rebuild etl etl-logs db
 
-# Build des images Docker
+# Construire l'image ETL
 build:
 	docker compose build
 
-# Demarrer PostgreSQL et le pipeline ETL
+# Demarrer PostgreSQL et l'ETL
 up:
 	docker compose up
 
-# Demarrer en arriere-plan
+# Demarrer PostgreSQL en arriere-plan
 start:
-	docker compose up -d
+	docker compose up -d postgres
+
+# Lancer le pipeline ETL
+etl:
+	docker compose run --rm etl
+
+# Afficher les logs du pipeline ETL
+etl-logs:
+	docker compose logs -f etl
 
 # Arreter les conteneurs
 down:
 	docker compose down
 
-# Redemarrer les conteneurs
+# Redemarrer PostgreSQL
 restart:
-	docker compose restart
+	docker compose restart postgres
 
 # Afficher les logs
 logs:
 	docker compose logs -f
-
-# Afficher les logs du pipeline ETL
-etl:
-	docker compose logs -f etl
 
 # Afficher les logs PostgreSQL
 db:
@@ -37,11 +41,10 @@ db:
 ps:
 	docker compose ps
 
-# Reconstruire les images et relancer
+# Reconstruire les images
 rebuild:
 	docker compose down
 	docker compose build --no-cache
-	docker compose up
 
 # Supprimer les conteneurs et les images du projet
 clean:

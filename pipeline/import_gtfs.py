@@ -1,4 +1,3 @@
-
 import os
 import psycopg
 from database.connection import get_connection

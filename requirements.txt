@@ -5,3 +5,7 @@ python-dateutil==4.0.0
 python-dotenv==1.2.4
 sql==2022.4.0
 tzdata==2026.6
+requests
+streamlit
+plotly
+pydeck

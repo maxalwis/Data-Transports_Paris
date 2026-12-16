@@ -5,6 +5,5 @@ __pycache__/
 *.py[cod]
 .env
 data/
-dashboard/
 exploration/
 tests/

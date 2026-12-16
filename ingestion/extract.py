@@ -1,6 +1,7 @@
 
 import pandas as pd
 import os
+import json
 
 
 def extract_file(filename):
@@ -20,22 +21,58 @@ def extract_file(filename):
         return None
 
 
-def test():
-    """Teste l'extraction du fichier stop_times."""
+def extract_validations():
+    """Extrait les données de fréquentation IDFM."""
 
-    stop_times = extract_file("stop_times.txt")
+    file_path = os.path.join(
+        "data",
+        "raw",
+        "validations",
+        "validations.csv"
+    )
 
-    if stop_times is None:
-        return
+    try:
+        df = pd.read_csv(
+            file_path,
+            sep=";",
+            parse_dates=["jour"],
+            low_memory=False
+        )
 
-    first_lines = stop_times.head(5)
-    column_types = stop_times.dtypes
-    df_shape = stop_times.shape
-    isna = stop_times.isnull().sum()
-    doubles = stop_times.duplicated().sum()
-    unique = stop_times.nunique()
-    mem = stop_times.memory_usage(deep=True).sum() / 1024**2
+        return df
 
+    except (
+        FileNotFoundError,
+        pd.errors.ParserError,
+        ValueError
+    ) as e:
+        print(f"Error: {e}")
+        return None
 
-if __name__ == "__main__":
-    test()
+def extract_disruptions():
+    """Extrait les données de perturbation depuis le JSON PRIM."""
+
+    file_path = os.path.join(
+        "data",
+        "raw",
+        "disruptions",
+        "disruptions.json"
+    )
+
+    try:
+        with open(file_path, "r", encoding="utf-8") as file:
+            data = json.load(file)
+
+        disruptions = data.get("disruptions", [])
+        lines = data.get("lines", [])
+        last_updated = data.get("lastUpdatedDate")
+
+        return {
+            "disruptions": disruptions,
+            "lines": lines,
+            "last_updated": last_updated
+        }
+
+    except (FileNotFoundError, json.JSONDecodeError, OSError) as error:
+        print(f"Erreur extraction PRIM : {error}")
+        return None

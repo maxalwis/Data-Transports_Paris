@@ -1,5 +1,4 @@
-
-from ingestion.extract import extract_file
+from ingestion.extract import extract_file, extract_validations
 from transformations.transform import (
     optimize_dtypes_stop_times,
     validate_primary_key,
@@ -26,6 +25,11 @@ def main():
         trips = extract_file("trips.txt")
         stop_times = extract_file("stop_times.txt")
 
+        validations = extract_validations()
+
+        if validations is None:
+            raise ValueError("Extraction des validations impossible.")
+
         # TRANSFORM
         print("\nTransformation des donnees...")
 
@@ -34,7 +38,7 @@ def main():
         # VALIDATION
         print("\nValidation des donnees...")
 
-        validations = [
+        checks = [
             validate_primary_key(routes, "route_id"),
             validate_primary_key(stops, "stop_id"),
             validate_primary_key(trips, "trip_id"),
@@ -53,7 +57,7 @@ def main():
             )
         ]
 
-        if not all(validations):
+        if not all(checks):
             raise ValueError("Les validations ont echoue.")
 
         # LOAD
@@ -63,7 +67,8 @@ def main():
             "routes": routes,
             "stops": stops,
             "trips": trips,
-            "stop_times": stop_times
+            "stop_times": stop_times,
+            "validations": validations
         }
 
         conn = get_connection()
