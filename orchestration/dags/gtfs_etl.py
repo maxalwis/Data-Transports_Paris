@@ -2,15 +2,16 @@ from datetime import datetime, timedelta
 
 from airflow.sdk import dag, task
 from ingestion.download_gtfs import download_gtfs
-from pipeline.main import main
+from pipeline.gtfs.etl import main
 
 
 @dag(
     dag_id="gtfs_etl_pipeline",
-    description="Pipeline ETL des données GTFS Île-de-France",
+    description="Pipeline ETL GTFS Ile-de-France",
     start_date=datetime(2026, 1, 1),
-    schedule="@daily",
+    schedule="0 3 * * *",
     catchup=False,
+    max_active_runs=1,
     tags=["GTFS", "ETL"],
     default_args={
         "retries": 2,
@@ -22,18 +23,18 @@ def gtfs_etl_pipeline():
 
     @task
     def download_data():
-        """Télécharge les dernières données GTFS."""
-        download_gtfs()
+        """Telecharge les dernieres donnees GTFS."""
+
+        if not download_gtfs():
+            raise RuntimeError("Telechargement GTFS impossible.")
 
     @task
     def execute_etl():
-        """Execute le pipeline ETL existant."""
+        """Execute le pipeline ETL GTFS."""
+
         main()
 
-    download_task = download_data()
-    etl_task = execute_etl()
-
-    download_task >> etl_task
+    download_data() >> execute_etl()
 
 
 gtfs_etl_pipeline()

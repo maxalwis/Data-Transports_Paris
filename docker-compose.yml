@@ -19,6 +19,8 @@ x-airflow-common: &airflow-common
     DB_USER: ${DB_USER}
     DB_PASSWORD: ${DB_PASSWORD}
 
+    PRIM_API_KEY: ${PRIM_API_KEY:?Jeton PRIM manquant}
+
     PYTHONPATH: /app
 
   volumes:
@@ -34,6 +36,16 @@ services:
     image: postgres:16
     container_name: transports_paris_db
     restart: unless-stopped
+    command:
+    - "postgres"
+    - "-c"
+    - "shared_buffers=512MB"
+    - "-c"
+    - "maintenance_work_mem=256MB"
+    - "-c"
+    - "max_wal_size=4GB"
+    - "-c"
+    - "checkpoint_timeout=15min"
 
     environment:
       POSTGRES_DB: ${DB_NAME}
