@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from airflow.sdk import dag, task
 from ingestion.download_gtfs import download_gtfs
 from pipeline.gtfs.etl import main
-
+from pipeline.common.dbt_runner import run_dbt
 
 @dag(
     dag_id="gtfs_etl_pipeline",
@@ -28,13 +28,17 @@ def gtfs_etl_pipeline():
         if not download_gtfs():
             raise RuntimeError("Telechargement GTFS impossible.")
 
-    @task
+    @task(pool="transport_db")
     def execute_etl():
         """Execute le pipeline ETL GTFS."""
-
         main()
 
-    download_data() >> execute_etl()
+    @task(pool="transport_db")
+    def execute_dbt():
+        """Actualise les modeles dbt dependant du GTFS."""
+        run_dbt("path:models/staging/gtfs+")
+
+    download_data() >> execute_etl() >> execute_dbt()
 
 
 gtfs_etl_pipeline()

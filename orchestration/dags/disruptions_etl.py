@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 
 from airflow.sdk import dag, task
 from pipeline.disruptions.etl import main
-
+from pipeline.common.dbt_runner import run_dbt
 
 @dag(
     dag_id="disruptions_etl_pipeline",
@@ -20,13 +20,17 @@ from pipeline.disruptions.etl import main
 def disruptions_etl_pipeline():
     """Orchestre le pipeline ETL des perturbations."""
 
-    @task
+    @task(pool="transport_db")
     def execute_etl():
         """Telecharge et traite les perturbations PRIM."""
-
         main()
 
-    execute_etl()
+    @task(pool="transport_db")
+    def execute_dbt():
+        """Actualise les modeles dbt de perturbations."""
+        run_dbt("path:models/staging/disruptions+")
+
+    execute_etl() >> execute_dbt()
 
 
 disruptions_etl_pipeline()

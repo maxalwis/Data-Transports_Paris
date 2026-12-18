@@ -144,6 +144,27 @@ services:
 
     restart: unless-stopped
 
+  dbt:
+    build:
+      context: ./dbt
+      dockerfile: Dockerfile
+
+    container_name: transports_paris_dbt
+
+    profiles:
+      - manual
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+
   dashboard:
     build:
       context: .

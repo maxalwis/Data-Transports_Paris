@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: validations
+    schema: public
+    description: Données de fréquentation des transports IDFM
+
+    tables:
+      - name: validations
+        description: Validations des titres de transport

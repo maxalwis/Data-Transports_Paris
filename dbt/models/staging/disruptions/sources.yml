@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: disruptions
+    schema: public
+    description: Données de perturbations issues de l'API PRIM
+
+    tables:
+      - name: disruptions
+        description: Informations sur les perturbations
+
+      - name: disruption_periods
+        description: Périodes d'application des perturbations
+
+      - name: impacted_objects
+        description: Objets du réseau impactés
+
+      - name: disruption_impacted_objects
+        description: Relations entre perturbations et objets impactés
+
+      - name: disruption_snapshots
+        description: Historique des observations des perturbations

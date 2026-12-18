@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: gtfs
+    schema: public
+    description: Données GTFS Île-de-France Mobilités
+
+    tables:
+      - name: routes
+        description: Lignes de transport
+
+      - name: trips
+        description: Trajets planifiés
+
+      - name: stops
+        description: Arrêts du réseau
+
+      - name: stop_times
+        description: Horaires de passage aux arrêts

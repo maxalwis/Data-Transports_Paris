@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from airflow.sdk import dag, task
 from ingestion.download_validations import download_validations
 from pipeline.validations.etl import main
-
+from pipeline.common.dbt_runner import run_dbt
 
 @dag(
     dag_id="validations_etl_pipeline",
@@ -30,13 +30,17 @@ def validations_etl_pipeline():
                 "Telechargement des validations impossible."
             )
 
-    @task
+    @task(pool="transport_db")
     def execute_etl():
         """Execute le pipeline ETL de frequentation."""
-
         main()
 
-    download_data() >> execute_etl()
+    @task(pool="transport_db")
+    def execute_dbt():
+        """Actualise les modeles dbt de frequentation."""
+        run_dbt("path:models/staging/validations+")
+
+    download_data() >> execute_etl() >> execute_dbt()
 
 
 validations_etl_pipeline()

@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: stg_validations
+    columns:
+      - name: id
+        data_tests:
+          - unique
+          - not_null
+
+      - name: jour
+        data_tests:
+          - not_null
+
+      - name: nb_vald
+        data_tests:
+          - not_null
