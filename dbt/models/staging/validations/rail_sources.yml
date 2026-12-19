@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: rail_validations_raw
+    schema: public
+    tables:
+      - name: validations_rail
+        description: Validations journalieres du reseau ferre IDFM.
+        columns:
+          - name: id
+            data_tests:
+              - unique
+              - not_null
+          - name: jour
+            data_tests:
+              - not_null

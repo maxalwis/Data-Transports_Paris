@@ -12,7 +12,7 @@ SELECT
     o.mode,
     o.network_id,
     s.collected_at
-FROM {{ ref('stg_disruptions') }} AS d
+FROM {{ ref('int_disruptions_operational') }} AS d
 
 INNER JOIN {{ ref('stg_disruption_impacted_objects') }} AS dio
     ON d.id = dio.disruption_id

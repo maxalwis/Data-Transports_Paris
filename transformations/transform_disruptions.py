@@ -2,8 +2,10 @@
 import pandas as pd
 
 
-def transform_disruptions(data):
+def transform_disruptions(data, quality=None):
     """Transforme les données JSON PRIM en DataFrames."""
+
+    quality = quality if quality is not None else {}
 
     # Transformation des perturbations
     disruptions = pd.json_normalize(data["disruptions"])
@@ -84,9 +86,17 @@ def transform_disruptions(data):
         columns=["disruptionIds"]
     )
 
+    objects_before = len(impacted_objects)
+
     impacted_objects = impacted_objects.drop_duplicates(
         subset=["prim_id"]
     )
+
+    quality["impacted_objects"] = {
+        "rows_before": objects_before,
+        "rows_after": len(impacted_objects),
+        "duplicates_removed": objects_before - len(impacted_objects)
+    }
 
     # Transformation des relations
     relations = pd.json_normalize(data["lines"])
@@ -114,7 +124,25 @@ def transform_disruptions(data):
         }
     )
 
+    relations_before = len(relations)
+
     relations = relations.drop_duplicates()
+
+    quality["relations"] = {
+        "rows_before": relations_before,
+        "rows_after": len(relations),
+        "duplicates_removed": relations_before - len(relations)
+    }
+
+    quality["disruptions"] = {
+        "missing_values": {}
+    }
+
+    for column in ("prim_id", "cause", "severity", "title"):
+        if column in disruptions.columns:
+            quality["disruptions"]["missing_values"][column] = int(
+                disruptions[column].isna().sum()
+            )
 
     return {
         "disruptions": disruptions,

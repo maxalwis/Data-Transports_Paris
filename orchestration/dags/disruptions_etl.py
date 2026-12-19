@@ -28,7 +28,7 @@ def disruptions_etl_pipeline():
     @task(pool="transport_db")
     def execute_dbt():
         """Actualise les modeles dbt de perturbations."""
-        run_dbt("path:models/staging/disruptions+")
+        run_dbt("path:models/staging/disruptions+", "disruptions")
 
     execute_etl() >> execute_dbt()
 

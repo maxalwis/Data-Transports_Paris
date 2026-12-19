@@ -1,4 +1,5 @@
 from time import perf_counter
+from pipeline.common.monitoring import monitor_run
 
 from ingestion.download_disruptions import download_disruptions
 from ingestion.extract import extract_disruptions
@@ -8,6 +9,11 @@ from pipeline.disruptions.load import load_disruptions
 from pipeline.utils import measure_time, print_duration
 
 def main():
+    with monitor_run("disruptions") as metrics:
+        execute_pipeline(metrics)
+
+
+def execute_pipeline(metrics):
     """Execute le pipeline ETL des perturbations PRIM."""
 
     conn = None
@@ -38,10 +44,13 @@ def main():
         # TRANSFORM
         print("\nTransformation des perturbations...")
 
+        metrics["quality"] = {}
+
         dataframes = measure_time(
             "Transformation PRIM",
             transform_disruptions,
-            disruptions_data
+            disruptions_data,
+            metrics["quality"]
         )
 
         # LOAD
@@ -56,6 +65,24 @@ def main():
             load_disruptions,
             conn,
             dataframes
+        )
+
+        metrics["rows"] = {}
+
+        for name in (
+            "disruptions",
+            "periods",
+            "impacted_objects",
+            "relations"
+        ):
+            metrics["rows"][name] = len(dataframes[name])
+
+        metrics["row_count_type"] = "processed"
+
+        source_updated = dataframes["last_updated"]
+
+        metrics["source_updated_at"] = (
+            str(source_updated) if source_updated is not None else None
         )
 
         print("\nPipeline ETL PRIM termine avec succes !")

@@ -15,17 +15,25 @@ def optimize_dtypes_stop_times(df):
 
     return (df)
 
-def validate_primary_key(df, column):
+def validate_primary_key(df, column, quality=None):
+
+    quality = quality if quality is not None else {}
 
     if column not in df.columns:
         print(f"Erreur : colonne {column} inexistante.")
         return False
 
-    if df[column].isnull().any():
+    missing = int(df[column].isnull().sum())
+    quality["missing_values"] = {column: missing}
+
+    if missing > 0:
         print(f"Erreur : valeurs manquantes dans {column}.")
         return False
 
-    if df[column].duplicated().any():
+    duplicates = int(df[column].duplicated().sum())
+    quality["duplicate_rows"] = duplicates
+
+    if duplicates > 0:
         print(f"Erreur : doublons detectes dans {column}.")
         return False
 
@@ -33,7 +41,11 @@ def validate_primary_key(df, column):
     return True
 
 
-def validate_foreign_key(df, column, reference_df, reference_column):
+def validate_foreign_key(
+    df, column, reference_df, reference_column, quality=None
+):
+
+    quality = quality if quality is not None else {}
 
     if column not in df.columns:
         print(f"Erreur : colonne {column} inexistante.")
@@ -43,7 +55,8 @@ def validate_foreign_key(df, column, reference_df, reference_column):
         print(f"Erreur : colonne de reference {reference_column} inexistante.")
         return False
 
-    missing_values = df[column].isnull().sum()
+    missing_values = int(df[column].isnull().sum())
+    quality["missing_values"] = {column: missing_values}
 
     if missing_values > 0:
         print(f"Erreur : {missing_values} valeurs manquantes dans {column}.")
@@ -51,8 +64,10 @@ def validate_foreign_key(df, column, reference_df, reference_column):
 
     invalid_values = ~df[column].isin(reference_df[reference_column])
 
-    if invalid_values.any():
-        count = invalid_values.sum()
+    count = int(invalid_values.sum())
+    quality["invalid_references"] = count
+
+    if count > 0:
         print(f"Erreur : {count} references invalides dans {column}.")
         return False
 
@@ -60,8 +75,10 @@ def validate_foreign_key(df, column, reference_df, reference_column):
     return True
 
 
-def validate_composite_primary_key(df, columns):
+def validate_composite_primary_key(df, columns, quality=None):
     """Verifie la validite d'une cle primaire composee."""
+
+    quality = quality if quality is not None else {}
 
     missing_columns = [column for column in columns if column not in df.columns]
 
@@ -69,11 +86,21 @@ def validate_composite_primary_key(df, columns):
         print(f"Erreur : colonnes inexistantes : {missing_columns}")
         return False
 
-    if df[columns].isnull().any().any():
+    missing = {}
+
+    for column in columns:
+        missing[column] = int(df[column].isnull().sum())
+
+    quality["missing_values"] = missing
+
+    if any(missing.values()):
         print("Erreur : valeurs manquantes dans la cle primaire.")
         return False
 
-    if df.duplicated(subset=columns).any():
+    duplicates = int(df.duplicated(subset=columns).sum())
+    quality["duplicate_rows"] = duplicates
+
+    if duplicates > 0:
         print(f"Erreur : doublons detectes dans {columns}.")
         return False
 

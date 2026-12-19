@@ -7,7 +7,7 @@ SELECT DISTINCT ON (d.prim_id)
         PARTITION BY d.prim_id
     ) AS first_seen_at,
     s.collected_at AS last_seen_at
-FROM {{ ref('stg_disruptions') }} AS d
+FROM {{ ref('int_disruptions_operational') }} AS d
 
 INNER JOIN {{ ref('stg_disruption_snapshots') }} AS s
     ON d.snapshot_id = s.id

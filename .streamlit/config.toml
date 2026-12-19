@@ -1,0 +1,19 @@
+[theme]
+base = "light"
+primaryColor = "#5145E5"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F0F2F5"
+textColor = "#151923"
+borderColor = "#E6E9EF"
+dataframeBorderColor = "#E6E9EF"
+dataframeHeaderBackgroundColor = "#F8FAFC"
+dataframeHeaderTextColor = "#334155"
+baseRadius = "12px"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+
+[theme.sidebar]
+primaryColor = "#5145E5"
+backgroundColor = "#151923"
+secondaryBackgroundColor = "#272D39"
+textColor = "#FFFFFF"
+borderColor = "#333846"

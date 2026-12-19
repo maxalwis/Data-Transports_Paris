@@ -1,46 +1,192 @@
 import pandas as pd
 
+
+def read_query(conn, query):
+    """Exécute une requête SQL et retourne un DataFrame."""
+    with conn.cursor() as cur:
+        cur.execute(query)
+        columns = list(map(lambda column: column.name, cur.description))
+        return pd.DataFrame(cur.fetchall(), columns=columns)
+
+
+def get_network_metrics(conn):
+    return read_query(conn, """
+        SELECT
+            (SELECT COUNT(*) FROM analytics.stg_routes) AS routes,
+            (SELECT COUNT(*) FROM analytics.stg_stops) AS stops,
+            (SELECT COUNT(*) FROM analytics.stg_trips) AS trips;
+    """)
+
+
 def get_routes_by_type(conn):
-    """Return the number of routes grouped by transport type."""
-    query = """
-        SELECT route_type, COUNT(*) AS total
-        FROM routes
-        GROUP BY route_type
-        ORDER BY route_type;
-    """
-
-    return pd.read_sql_query(query, conn)
-
+    return read_query(conn, """
+        SELECT route_type, transport_type, nb_routes
+        FROM analytics.mart_routes_by_type
+        ORDER BY nb_routes DESC;
+    """)
 
 
 def get_top_routes_by_stops(conn):
-    """Return the 10 routes with the most stops."""
-
-    query = """
-        SELECT
-            route_short_name,
-            route_long_name,
-            total_stops
-        FROM mv_top_routes_by_stops
-        ORDER BY total_stops DESC
+    return read_query(conn, """
+        SELECT route_id, route_short_name, route_long_name,
+               route_type, nb_stops
+        FROM analytics.mart_routes_by_stops
+        ORDER BY nb_stops DESC, route_id
         LIMIT 10;
-    """
+    """)
 
-    return pd.read_sql_query(query, conn)
 
-def get_geographic_stats(conn):
-    """Return geographic statistics for all stops."""
+def get_validations_by_date(conn):
+    return read_query(conn, """
+        SELECT jour, total_validations
+        FROM analytics.mart_validations_by_date
+        ORDER BY jour;
+    """)
 
-    query = """
+
+def get_validations_by_line(conn):
+    return read_query(conn, """
+        SELECT code_stif_trns, code_stif_res, code_stif_ligne,
+               line_name, total_validations
+        FROM analytics.mart_validations_by_line
+        WHERE total_validations IS NOT NULL
+        ORDER BY total_validations DESC, code_stif_trns,
+                 code_stif_res, code_stif_ligne
+        LIMIT 10;
+    """)
+
+
+def get_disruption_metrics(conn):
+    return read_query(conn, """
+        SELECT COUNT(DISTINCT prim_id) AS nb_disruptions
+        FROM analytics.int_disruptions_unique;
+    """)
+
+
+def get_gtfs_disruptions_by_line(conn):
+    return read_query(conn, """
+        SELECT route_id, route_short_name, route_long_name, route_type,
+               nb_direct_disruptions, nb_potential_stop_disruptions
+        FROM analytics.mart_gtfs_disruptions_by_line
+        ORDER BY route_id;
+    """)
+
+
+def get_disruptions_by_cause(conn):
+    return read_query(conn, """
+        SELECT disruption_cause, nb_disruptions
+        FROM analytics.mart_disruptions_by_cause
+        ORDER BY nb_disruptions DESC;
+    """)
+
+
+def get_disruptions_by_severity(conn):
+    return read_query(conn, """
+        SELECT disruption_severity, nb_disruptions
+        FROM analytics.mart_disruptions_by_severity
+        ORDER BY nb_disruptions DESC;
+    """)
+
+
+def get_validations_by_weekday(conn):
+    return read_query(conn, """
+        SELECT weekday, weekday_name, avg_validations, nb_days
+        FROM analytics.mart_validations_by_weekday
+        ORDER BY weekday;
+    """)
+
+
+def get_validations_by_ticket(conn):
+    return read_query(conn, """
+        SELECT ticket_category, total_validations
+        FROM analytics.mart_validations_by_ticket
+        ORDER BY total_validations DESC;
+    """)
+
+
+def get_validations_by_network_date(conn):
+    return read_query(conn, """
+        SELECT jour, network, total_validations
+        FROM analytics.mart_validations_by_network_date
+        ORDER BY jour, network;
+    """)
+
+
+def get_top_rail_stations(conn):
+    return read_query(conn, """
+        SELECT id_zdc, station_name, total_validations, date_debut, date_fin
+        FROM analytics.mart_validations_rail_by_station
+        WHERE total_validations IS NOT NULL
+        ORDER BY total_validations DESC, id_zdc
+        LIMIT 10;
+    """)
+
+
+def get_disruption_collection_period(conn):
+    return read_query(conn, """
         SELECT
-            COUNT(*) AS total_stops,
-            AVG(stop_lat) AS avg_latitude,
-            AVG(stop_lon) AS avg_longitude,
-            MIN(stop_lat) AS min_latitude,
-            MAX(stop_lat) AS max_latitude,
-            MIN(stop_lon) AS min_longitude,
-            MAX(stop_lon) AS max_longitude
-        FROM stops;
-    """
+            MIN(collected_at) AT TIME ZONE 'Europe/Paris' AS first_collected_local,
+            MAX(collected_at) AT TIME ZONE 'Europe/Paris' AS last_collected_local,
+            COUNT(collected_at) AS nb_snapshots
+        FROM analytics.stg_disruption_snapshots;
+    """)
 
-    return pd.read_sql_query(query, conn)
+
+def get_disrupted_routes_history(conn):
+    return read_query(conn, """
+        SELECT transport_mode, nb_total_routes, nb_disrupted_routes,
+               disruption_percentage
+        FROM analytics.mart_disrupted_routes_by_type
+        ORDER BY disruption_percentage DESC;
+    """)
+
+
+def get_disrupted_routes_daily(conn):
+    return read_query(conn, """
+        SELECT observation_date, transport_mode, nb_total_routes,
+               nb_disrupted_routes, disruption_percentage, nb_snapshots,
+               first_collected_at AT TIME ZONE 'Europe/Paris' AS first_collected_local,
+               last_collected_at AT TIME ZONE 'Europe/Paris' AS last_collected_local
+        FROM analytics.mart_disrupted_routes_by_day_type
+        ORDER BY observation_date DESC, disruption_percentage DESC;
+    """)
+
+
+def get_disrupted_routes_current(conn):
+    return read_query(conn, """
+        SELECT observed_at_local, transport_mode, nb_total_routes,
+               nb_disrupted_routes, disruption_percentage
+        FROM analytics.mart_disrupted_routes_current
+        ORDER BY disruption_percentage DESC;
+    """)
+
+
+def get_monitoring_history(conn):
+    """Recupere les executions des 30 derniers jours."""
+    return read_query(conn, """
+        SELECT
+            id, pipeline_name, stage, started_at,
+            finished_at, duration_seconds, status, metrics
+        FROM monitoring.pipeline_runs
+        WHERE pipeline_name IN (
+            'gtfs', 'validations', 'disruptions'
+        )
+        AND started_at >= NOW() - INTERVAL '30 days'
+        ORDER BY started_at DESC, id DESC;
+    """)
+
+
+def get_monitoring_latest(conn):
+    """Recupere les dernieres executions par pipeline et statut."""
+    return read_query(conn, """
+        SELECT DISTINCT ON (pipeline_name, stage, status)
+            id, pipeline_name, stage, started_at,
+            finished_at, duration_seconds, status, metrics
+        FROM monitoring.pipeline_runs
+        WHERE pipeline_name IN (
+            'gtfs', 'validations', 'disruptions'
+        )
+        ORDER BY
+            pipeline_name, stage, status,
+            started_at DESC, id DESC;
+    """)

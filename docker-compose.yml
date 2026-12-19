@@ -117,6 +117,8 @@ services:
         condition: service_completed_successfully
 
     restart: unless-stopped
+    volumes:
+       - ./orchestration/airflow_passwords.json:/opt/airflow/simple_auth_manager_passwords.json.generated
 
   airflow-scheduler:
     <<: *airflow-common
@@ -184,6 +186,8 @@ services:
       postgres:
         condition: service_healthy
     restart: unless-stopped
+    volumes:
+      - ./.streamlit/config.toml:/app/.streamlit/config.toml:ro
 
 volumes:
   postgres_data:

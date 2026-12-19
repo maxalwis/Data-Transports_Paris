@@ -36,7 +36,7 @@ def gtfs_etl_pipeline():
     @task(pool="transport_db")
     def execute_dbt():
         """Actualise les modeles dbt dependant du GTFS."""
-        run_dbt("path:models/staging/gtfs+")
+        run_dbt("path:models/staging/gtfs+", "gtfs")
 
     download_data() >> execute_etl() >> execute_dbt()
 
