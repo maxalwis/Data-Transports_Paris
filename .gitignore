@@ -12,3 +12,8 @@ dbt/logs/
 dbt/dbt_packages/
 dbt/.user.yml
 orchestration/airflow_passwords.json
+# Pytest and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
