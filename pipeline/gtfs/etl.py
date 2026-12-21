@@ -47,10 +47,10 @@ def execute_pipeline(metrics):
         )
 
         if any(
-            df is None
+            df is None or df.empty
             for df in (routes, stops, trips, stop_times)
         ):
-            raise ValueError("Extraction GTFS impossible.")
+            raise ValueError("Extraction GTFS impossible ou donnees vides.")
 
         # TRANSFORM
         print("\nTransformation des donnees GTFS...")
@@ -133,22 +133,23 @@ def execute_pipeline(metrics):
             "Connexion PostgreSQL", get_connection
         )
 
-        measure_time(
-            "Chargement GTFS",
-            load_tables,
-            conn,
-            dataframes
-        )
+        with conn.transaction():
+            measure_time(
+                "Chargement GTFS",
+                load_tables,
+                conn,
+                dataframes
+            )
 
-        # VERIFICATION
-        print("\nVerification du chargement GTFS...")
+            # VERIFICATION
+            print("\nVerification du chargement GTFS...")
 
-        measure_time(
-            "Verification GTFS",
-            verify_gtfs,
-            conn,
-            dataframes
-        )
+            measure_time(
+                "Verification GTFS",
+                verify_gtfs,
+                conn,
+                dataframes
+            )
 
         metrics["rows"] = {}
 

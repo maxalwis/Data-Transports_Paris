@@ -29,13 +29,20 @@ def execute_pipeline(metrics):
             extract_validations
         )
 
-        if validations is None:
-            raise ValueError("Extraction des validations impossible.")
+        if validations is None or validations.empty:
+            raise ValueError(
+                "Extraction des validations impossible ou vide."
+            )
 
         rail_validations = measure_time(
             "Extraction frequentation ferree",
             extract_rail_validations
         )
+
+        if rail_validations is None or rail_validations.empty:
+            raise ValueError(
+                "Extraction des validations ferrees impossible ou vide."
+            )
 
         # DATA QUALITY
         metrics["quality"] = {}

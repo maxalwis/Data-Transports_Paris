@@ -36,17 +36,31 @@ def load_disruptions(conn, dataframes):
     object_ids = {}
 
     with conn.transaction():
-        # Création du snapshot
+        # Creation du snapshot
+        source_updated = dataframes["last_updated"]
+
+        if pd.isna(source_updated):
+            raise ValueError(
+                "Date de mise a jour PRIM manquante."
+            )
+
         result = conn.execute(
             """
             INSERT INTO disruption_snapshots (source_updated_at)
             VALUES (%s)
+            ON CONFLICT (source_updated_at) DO NOTHING
             RETURNING id
             """,
-            (dataframes["last_updated"],)
+            (source_updated,)
         )
 
-        snapshot_id = result.fetchone()[0]
+        snapshot = result.fetchone()
+
+        if snapshot is None:
+            print("Version PRIM deja enregistree.")
+            return
+
+        snapshot_id = snapshot[0]
 
         # Chargement des perturbations
         for _, row in disruptions.iterrows():
