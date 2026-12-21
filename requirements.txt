@@ -3,11 +3,9 @@ pandas==3.1.2
 psycopg[binary]==3.3.10
 python-dateutil==4.0.0
 python-dotenv==1.2.4
-sql==2022.4.0
 tzdata==2026.6
 requests
 streamlit
 plotly
-pydeck
 pytest
 pytest-cov

@@ -1,51 +1,55 @@
+.PHONY: build up start down restart logs ps clean rebuild db db-logs test coverage
 
-.PHONY: build up start down restart logs ps clean rebuild etl etl-logs db
-
-# Construire l'image ETL
+# Build Docker images
 build:
 	docker compose build
 
-# Demarrer PostgreSQL et l'ETL
+# Start all services
 up:
 	docker compose up
 
-# Demarrer PostgreSQL en arriere-plan
+# Start all services in background
 start:
-	docker compose up -d postgres
+	docker compose up -d
 
-# Lancer le pipeline ETL
-etl:
-	docker compose run --rm etl
-
-# Afficher les logs du pipeline ETL
-etl-logs:
-	docker compose logs -f etl
-
-# Arreter les conteneurs
+# Stop all services
 down:
 	docker compose down
 
-# Redemarrer PostgreSQL
+# Restart services
 restart:
-	docker compose restart postgres
+	docker compose restart
 
-# Afficher les logs
+# Display logs
 logs:
 	docker compose logs -f
 
-# Afficher les logs PostgreSQL
-db:
-	docker compose logs -f postgres
-
-# Etat des conteneurs
+# Display services status
 ps:
 	docker compose ps
 
-# Reconstruire les images
+# Open PostgreSQL
+db:
+	docker compose exec postgres psql -U transport_user -d transports_paris
+
+# Display PostgreSQL logs
+db-logs:
+	docker compose logs -f postgres
+
+# Run unit tests
+test:
+	python -m pytest tests/ -v
+
+# Run tests with coverage
+coverage:
+	python -m pytest tests/ --cov=transformations --cov=pipeline --cov-report=term-missing
+
+# Rebuild and start services
 rebuild:
 	docker compose down
 	docker compose build --no-cache
+	docker compose up -d
 
-# Supprimer les conteneurs et les images du projet
+# Remove containers and local images
 clean:
 	docker compose down --rmi local

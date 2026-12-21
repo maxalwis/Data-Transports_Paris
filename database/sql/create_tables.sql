@@ -69,7 +69,10 @@ ON validations(id_groupoflines);
 CREATE TABLE IF NOT EXISTS disruption_snapshots (
     id BIGSERIAL PRIMARY KEY,
     collected_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    source_updated_at TIMESTAMPTZ
+    source_updated_at TIMESTAMPTZ,
+
+    CONSTRAINT disruption_snapshots_source_updated_unique
+        UNIQUE (source_updated_at)
 );
 
 CREATE TABLE IF NOT EXISTS disruptions (
