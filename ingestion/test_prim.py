@@ -10,7 +10,7 @@ def test_prim_api():
 
     load_dotenv()
 
-    token = os.getenv("PRIM_API_TOKEN")
+    token = os.getenv("PRIM_API_KEY")
 
     if not token:
         raise ValueError("Jeton PRIM introuvable.")
