@@ -18,6 +18,8 @@ RUN python -m venv /opt/airflow/dbt-venv \
 
 WORKDIR /app
 
+COPY --chown=airflow:root orchestration/init_airflow.sh /app/orchestration/init_airflow.sh
+
 COPY --chown=airflow:root database/ /app/database/
 COPY --chown=airflow:root ingestion/ /app/ingestion/
 COPY --chown=airflow:root transformations/ /app/transformations/

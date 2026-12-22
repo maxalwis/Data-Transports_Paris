@@ -1,8 +1,12 @@
-.PHONY: build up start down restart logs ps clean rebuild db db-logs test coverage
+.PHONY: setup build up start down restart logs ps clean rebuild db db-logs test coverage
 
 # Build Docker images
 build:
 	docker compose build
+
+# Generate local configuration (preserve an existing .env)
+setup:
+	python3 scripts/setup_env.py
 
 # Start all services
 up:
@@ -30,7 +34,7 @@ ps:
 
 # Open PostgreSQL
 db:
-	docker compose exec postgres psql -U transport_user -d transports_paris
+	docker compose exec postgres sh -c 'exec psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
 # Display PostgreSQL logs
 db-logs:
@@ -38,11 +42,11 @@ db-logs:
 
 # Run unit tests
 test:
-	python -m pytest tests/ -v
+	python -m pytest -v
 
 # Run tests with coverage
 coverage:
-	python -m pytest tests/ --cov=transformations --cov=pipeline --cov-report=term-missing
+	python -m pytest --cov --cov-report=term-missing
 
 # Rebuild and start services
 rebuild:

@@ -1,0 +1,10 @@
+[run]
+source =
+    pipeline
+    transformations
+omit =
+    transformations/test_disruptions.py
+
+[report]
+show_missing = True
+fail_under = 75

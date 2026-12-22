@@ -12,6 +12,92 @@ def main():
         execute_pipeline(metrics)
 
 
+def _extract_datasets():
+    """Extrait et controle les deux jeux de donnees de frequentation."""
+
+    print("\nExtraction des donnees de frequentation...")
+
+    validations = measure_time(
+        "Extraction frequentation",
+        extract_validations
+    )
+
+    if validations is None or validations.empty:
+        raise ValueError(
+            "Extraction des validations impossible ou vide."
+        )
+
+    rail_validations = measure_time(
+        "Extraction frequentation ferree",
+        extract_rail_validations
+    )
+
+    if rail_validations is None or rail_validations.empty:
+        raise ValueError(
+            "Extraction des validations ferrees impossible ou vide."
+        )
+
+    return validations, rail_validations
+
+
+def _collect_quality_metrics(validations, rail_validations, metrics):
+    """Enregistre les mesures de qualite pour les deux jeux de donnees."""
+
+    metrics["quality"] = {}
+
+    datasets = {
+        "validations": validations,
+        "validations_rail": rail_validations
+    }
+
+    for name, df in datasets.items():
+        missing = {}
+
+        for column in df.columns:
+            missing[column] = int(df[column].isna().sum())
+
+        metrics["quality"][name] = {
+            "missing_values": missing,
+            "duplicate_rows": int(df.duplicated().sum())
+        }
+
+    metrics["quality"]["validations_rail"].update({
+        "non_numeric_validations": int(
+            rail_validations["nb_vald"].isna().sum()
+        )
+    })
+
+
+def _load_and_verify_validations(conn, validations, rail_validations):
+    """Charge et verifie les deux tables dans une transaction commune."""
+
+    with conn.transaction():
+        measure_time(
+            "Chargement frequentation surface",
+            load_validations,
+            conn,
+            validations
+        )
+        measure_time(
+            "Chargement frequentation ferree",
+            load_rail_validations,
+            conn,
+            rail_validations
+        )
+        measure_time(
+            "Verification frequentation surface",
+            verify_validations,
+            conn,
+            validations
+        )
+        measure_time(
+            "Verification frequentation ferree",
+            verify_rail_validations,
+            conn,
+            rail_validations
+        )
+
+
 def execute_pipeline(metrics):
     """Execute le pipeline ETL de frequentation."""
 
@@ -21,53 +107,9 @@ def execute_pipeline(metrics):
     try:
         print("Debut du pipeline ETL frequentation...")
 
-        # EXTRACT
-        print("\nExtraction des donnees de frequentation...")
+        validations, rail_validations = _extract_datasets()
 
-        validations = measure_time(
-            "Extraction frequentation",
-            extract_validations
-        )
-
-        if validations is None or validations.empty:
-            raise ValueError(
-                "Extraction des validations impossible ou vide."
-            )
-
-        rail_validations = measure_time(
-            "Extraction frequentation ferree",
-            extract_rail_validations
-        )
-
-        if rail_validations is None or rail_validations.empty:
-            raise ValueError(
-                "Extraction des validations ferrees impossible ou vide."
-            )
-
-        # DATA QUALITY
-        metrics["quality"] = {}
-
-        datasets = {
-            "validations": validations,
-            "validations_rail": rail_validations
-        }
-
-        for name, df in datasets.items():
-            missing = {}
-
-            for column in df.columns:
-                missing[column] = int(df[column].isna().sum())
-
-            metrics["quality"][name] = {
-                "missing_values": missing,
-                "duplicate_rows": int(df.duplicated().sum())
-            }
-
-        metrics["quality"]["validations_rail"].update({
-            "non_numeric_validations": int(
-                rail_validations["nb_vald"].isna().sum()
-            )
-        })
+        _collect_quality_metrics(validations, rail_validations, metrics)
 
         # LOAD
         print("\nChargement dans PostgreSQL...")
@@ -76,32 +118,7 @@ def execute_pipeline(metrics):
             "Connexion PostgreSQL", get_connection
         )
 
-        # Les deux tables sont remplacees dans une transaction commune.
-        with conn.transaction():
-            measure_time(
-                "Chargement frequentation surface",
-                load_validations,
-                conn,
-                validations
-            )
-            measure_time(
-                "Chargement frequentation ferree",
-                load_rail_validations,
-                conn,
-                rail_validations
-            )
-            measure_time(
-                "Verification frequentation surface",
-                verify_validations,
-                conn,
-                validations
-            )
-            measure_time(
-                "Verification frequentation ferree",
-                verify_rail_validations,
-                conn,
-                rail_validations
-            )
+        _load_and_verify_validations(conn, validations, rail_validations)
 
         metrics["rows"] = {
             "validations": len(validations),

@@ -1,9 +1,16 @@
+x-db-environment: &db-environment
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_NAME: ${DB_NAME}
+  DB_USER: ${DB_USER}
+  DB_PASSWORD: ${DB_PASSWORD}
+
 x-airflow-common: &airflow-common
   build:
     context: .
     dockerfile: orchestration/Dockerfile
   image: transports_paris_airflow:latest
-  environment:
+  environment: &airflow-environment
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
     AIRFLOW__CORE__PARALLELISM: "2"
@@ -13,20 +20,16 @@ x-airflow-common: &airflow-common
 
     AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-api-server:8080/execution/
 
-    DB_HOST: postgres
-    DB_PORT: 5432
-    DB_NAME: ${DB_NAME}
-    DB_USER: ${DB_USER}
-    DB_PASSWORD: ${DB_PASSWORD}
+    <<: *db-environment
 
-    PRIM_API_KEY: ${PRIM_API_KEY:?Jeton PRIM manquant}
+    PRIM_API_KEY: ${PRIM_API_KEY:-}
 
     PYTHONPATH: /app
 
   volumes:
-    - ./orchestration/dags:/opt/airflow/dags
-    - ./orchestration/logs:/opt/airflow/logs
-    - ./data:/app/data
+    - &airflow-dags ./orchestration/dags:/opt/airflow/dags
+    - &airflow-logs ./orchestration/logs:/opt/airflow/logs
+    - &airflow-data ./data:/app/data
 
   user: "${AIRFLOW_UID:-50000}:0"
 
@@ -57,7 +60,7 @@ services:
       AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD}
 
     ports:
-      - "5433:5432"
+      - "${DB_PORT:-5433}:5432"
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -65,7 +68,7 @@ services:
       - ./database/sql/create_airflow_db.sh:/docker-entrypoint-initdb.d/02-create-airflow-db.sh:ro
 
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -82,11 +85,8 @@ services:
         condition: service_healthy
 
     environment:
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
+      <<: *db-environment
+      PRIM_API_KEY: ${PRIM_API_KEY:-}
 
     volumes:
       - ./data:/app/data
@@ -99,7 +99,7 @@ services:
       postgres:
         condition: service_healthy
 
-    command: bash -c "airflow db migrate"
+    command: ["bash", "/app/orchestration/init_airflow.sh"]
 
     restart: "no"
 
@@ -117,8 +117,14 @@ services:
         condition: service_completed_successfully
 
     restart: unless-stopped
+    environment:
+      <<: *airflow-environment
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/host-config/airflow_passwords.json
     volumes:
-       - ./orchestration/airflow_passwords.json:/opt/airflow/simple_auth_manager_passwords.json.generated
+      - *airflow-dags
+      - *airflow-logs
+      - *airflow-data
+      - ./orchestration:/opt/airflow/host-config
 
   airflow-scheduler:
     <<: *airflow-common
@@ -160,12 +166,7 @@ services:
       postgres:
         condition: service_healthy
 
-    environment:
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
+    environment: *db-environment
 
   dashboard:
     build:
@@ -174,17 +175,12 @@ services:
     container_name: transports_paris_dashboard
     ports:
       - "8501:8501"
-    env_file:
-      - .env
-    environment:
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
+    environment: *db-environment
     depends_on:
       postgres:
         condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
     restart: unless-stopped
     volumes:
       - ./.streamlit/config.toml:/app/.streamlit/config.toml:ro
