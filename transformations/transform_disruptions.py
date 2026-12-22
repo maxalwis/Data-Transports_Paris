@@ -2,12 +2,9 @@
 import pandas as pd
 
 
-def transform_disruptions(data, quality=None):
-    """Transforme les données JSON PRIM en DataFrames."""
+def _transform_disruption_rows(data):
+    """Normalise les perturbations et conserve les champs utiles."""
 
-    quality = quality if quality is not None else {}
-
-    # Transformation des perturbations
     disruptions = pd.json_normalize(data["disruptions"])
 
     disruptions = disruptions.rename(
@@ -27,7 +24,12 @@ def transform_disruptions(data, quality=None):
         errors="ignore"
     )
 
-    # Transformation des périodes
+    return disruptions
+
+
+def _transform_periods(data):
+    """Transforme les périodes d'application des perturbations."""
+
     periods = pd.json_normalize(data["disruptions"])[
         ["id", "applicationPeriods"]
     ]
@@ -55,7 +57,12 @@ def transform_disruptions(data, quality=None):
         }
     )
 
-    # Transformation des objets impactés
+    return periods
+
+
+def _transform_impacted_objects(data, quality):
+    """Normalise les objets impactés et mesure les doublons supprimés."""
+
     lines = pd.json_normalize(data["lines"])
 
     objects = lines[
@@ -98,7 +105,12 @@ def transform_disruptions(data, quality=None):
         "duplicates_removed": objects_before - len(impacted_objects)
     }
 
-    # Transformation des relations
+    return impacted_objects
+
+
+def _transform_relations(data, quality):
+    """Construit les relations et mesure les doublons supprimés."""
+
     relations = pd.json_normalize(data["lines"])
 
     relations = relations[
@@ -134,6 +146,12 @@ def transform_disruptions(data, quality=None):
         "duplicates_removed": relations_before - len(relations)
     }
 
+    return relations
+
+
+def _record_disruption_quality(disruptions, quality):
+    """Enregistre le nombre de valeurs manquantes des perturbations."""
+
     quality["disruptions"] = {
         "missing_values": {}
     }
@@ -143,6 +161,22 @@ def transform_disruptions(data, quality=None):
             quality["disruptions"]["missing_values"][column] = int(
                 disruptions[column].isna().sum()
             )
+
+
+def transform_disruptions(data, quality=None):
+    """Transforme les données JSON PRIM en DataFrames."""
+
+    quality = quality if quality is not None else {}
+
+    disruptions = _transform_disruption_rows(data)
+
+    periods = _transform_periods(data)
+
+    impacted_objects = _transform_impacted_objects(data, quality)
+
+    relations = _transform_relations(data, quality)
+
+    _record_disruption_quality(disruptions, quality)
 
     return {
         "disruptions": disruptions,

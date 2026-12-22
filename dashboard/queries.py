@@ -26,16 +26,6 @@ def get_routes_by_type(conn):
     """)
 
 
-def get_top_routes_by_stops(conn):
-    return read_query(conn, """
-        SELECT route_id, route_short_name, route_long_name,
-               route_type, nb_stops
-        FROM analytics.mart_routes_by_stops
-        ORDER BY nb_stops DESC, route_id
-        LIMIT 10;
-    """)
-
-
 def get_validations_by_date(conn):
     return read_query(conn, """
         SELECT jour, total_validations

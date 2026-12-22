@@ -1,1 +1,4 @@
-dbt-postgres
+# Versions utilisees dans le venv dbt d'Airflow.
+# La version beta de dbt-core est conservee pour eviter une mise a jour.
+dbt-core==1.13.0b1
+dbt-postgres==1.11.0

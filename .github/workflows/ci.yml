@@ -11,6 +11,7 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -26,12 +27,8 @@ jobs:
 
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          python -m pip install -r requirements.txt
+          python -m pip check
 
-      - name: Run unit tests
-        run: |
-          python -m pytest tests/ -v \
-            --cov=transformations \
-            --cov=pipeline \
-            --cov-report=term-missing
+      - name: Run unit tests and coverage
+        run: make coverage

@@ -123,11 +123,6 @@ def plot_ranking(df, label, value, axis_title, color=PRIMARY):
     return fig
 
 
-def plot_top_routes_by_stops(df):
-    df = route_labels(df)
-    return plot_ranking(df, "route_label", "nb_stops", "Nombre d'arrêts")
-
-
 def plot_validations_by_line(df):
     df = df.copy()
     name = df["line_name"].fillna("").str.strip()
@@ -142,39 +137,6 @@ def plot_validations_by_line(df):
         df.loc[duplicates, "line_label"] + " · " + identity[duplicates]
     )
     return plot_ranking(df, "line_label", "total_validations", "Validations", SURFACE)
-
-
-def plot_validations_by_date(df):
-    df = df.copy()
-    df["jour"] = pd.to_datetime(df["jour"])
-    df["total_validations"] = pd.to_numeric(df["total_validations"])
-
-    fig = px.line(
-        df,
-        x="jour",
-        y="total_validations",
-        labels={
-            "jour": "Date",
-            "total_validations": "Nombre de validations"
-        }
-    )
-
-    fig.update_traces(
-        line=dict(color=SURFACE, width=2.5),
-        hovertemplate=(
-            "Date : %{x|%d/%m/%Y}<br>"
-            "Validations : %{y:,.0f}<extra></extra>"
-        )
-    )
-
-    fig.update_xaxes(
-        tickformat="%d/%m",
-        nticks=12,
-        tick0="2000-01-03",
-        title="Date"
-    )
-
-    return style_figure(fig)
 
 
 def plot_disruption_ranking(df, color):
