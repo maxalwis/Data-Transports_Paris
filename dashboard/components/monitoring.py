@@ -2,11 +2,11 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from database import get_connection
-from queries import get_monitoring_history, get_monitoring_latest
-from components.styles import page_heading, PRIMARY, SURFACE
-from components.metrics import metric_row
-from components.charts import style_figure
+from dashboard.database import get_connection
+from dashboard.queries import get_monitoring_history, get_monitoring_latest
+from dashboard.components.styles import page_heading, PRIMARY, SURFACE
+from dashboard.components.metrics import metric_row
+from dashboard.components.charts import style_figure
 
 
 PIPELINES = {
@@ -117,14 +117,14 @@ def show_quality(quality):
         )
 
 
-def show_monitoring():
+def show_monitoring(snapshot=None):
     page_heading(
         "Qualité des données",
         "Suivi des pipelines ETL, des modèles dbt et de l'intégrité des données."
     )
 
     try:
-        history, latest = load_monitoring()
+        history, latest = snapshot if snapshot is not None else load_monitoring()
     except Exception:
         st.error("Impossible de charger les données de monitoring.")
         return
@@ -139,7 +139,8 @@ def show_monitoring():
         if completed else "Aucune exécution terminée"
     )
 
-    st.caption("Indicateurs des 30 derniers jours")
+    st.caption("Indicateurs des 30 jours précédant l’export" if snapshot is not None
+               else "Indicateurs des 30 derniers jours")
 
     metric_row([
         ("Exécutions", len(history), "ETL et dbt"),
@@ -185,7 +186,8 @@ def show_monitoring():
 
         with heading_col:
             st.subheader("Évolution des durées d'exécution")
-            st.caption("Exécutions réussies des 30 derniers jours")
+            st.caption("Exécutions réussies des 30 jours précédant l’export"
+                       if snapshot is not None else "Exécutions réussies des 30 derniers jours")
 
         with filter_col:
             pipeline = st.selectbox(

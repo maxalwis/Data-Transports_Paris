@@ -8,3 +8,4 @@ exploration/
 tests/
 orchestration/logs/
 orchestration/airflow_passwords.json
+.streamlit/secrets.toml

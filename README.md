@@ -187,6 +187,34 @@ Une clé PRIM n'est pas nécessaire pour démarrer l'infrastructure ni pour exé
 
 **Attention :** ne pas utiliser `docker compose down -v` dans un environnement dont les données doivent être conservées. Comme les noms de conteneurs et certains ports sont fixes, arrêter le projet précédent avant de démarrer un autre clone sur la même machine ; conserver des noms de projets Compose distincts pour isoler les volumes.
 
+## Démonstration publique sur Streamlit Cloud
+
+Le mode démo réutilise le dashboard existant avec un instantané de ses résultats
+analytiques. PostgreSQL, Airflow et une clé PRIM ne sont pas nécessaires sur
+l'hébergement. La date d'export est visible sur chaque page ; les données et les
+statuts présentés ne sont pas actualisés en direct.
+
+Avec le projet local alimenté et PostgreSQL en fonctionnement, depuis le dépôt
+principal et dans le venv Python :
+
+```bash
+make export-demo
+python -m streamlit run streamlit_app.py --server.port 8502
+```
+
+L'export en lecture seule génère `dashboard/demo/snapshot.json` à partir des
+requêtes SQL du dashboard. Vérifier son contenu et les
+[conditions de réutilisation des sources](dashboard/demo/README.md) avant de le
+versionner. Les métriques de monitoring publiées sont filtrées ; aucun message
+d'erreur interne, secret ou fichier brut n'est exporté.
+
+Pour déployer la démo, sélectionner le dépôt GitHub, la branche souhaitée et le
+fichier **`streamlit_app.py`** sur Streamlit Community Cloud, avec Python 3.12.
+L'instantané doit être inclus dans cette branche. Aucun secret de base de données
+ou d'API n'est requis sur Streamlit Cloud. Regénérer puis commiter l'instantané
+pour publier une nouvelle version des données. Le démarrage Docker classique
+reste inchangé et utilise PostgreSQL.
+
 ## Tests et intégration continue
 
 Les tests unitaires sont indépendants des services PostgreSQL, Airflow et des API externes.

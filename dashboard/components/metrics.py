@@ -4,8 +4,8 @@ from html import escape
 
 import streamlit as st
 
-from components.charts import format_number
-from components.styles import RAIL, SURFACE
+from dashboard.components.charts import format_number
+from dashboard.components.styles import RAIL, SURFACE
 
 
 def metric_card(label, value, note="", detailed=False, split=None):

@@ -180,3 +180,34 @@ def get_monitoring_latest(conn):
             pipeline_name, stage, status,
             started_at DESC, id DESC;
     """)
+
+
+# Les mêmes requêtes alimentent le dashboard local et l'export de démonstration.
+ANALYTICS_QUERIES = {
+    "network": get_network_metrics,
+    "routes_by_type": get_routes_by_type,
+    "validations_date": get_validations_by_date,
+    "validations_network_date": get_validations_by_network_date,
+    "rail_stations": get_top_rail_stations,
+    "validations_weekday": get_validations_by_weekday,
+    "validations_ticket": get_validations_by_ticket,
+    "validations_line": get_validations_by_line,
+    "disruption_metrics": get_disruption_metrics,
+    "disruption_period": get_disruption_collection_period,
+    "disrupted_history": get_disrupted_routes_history,
+    "disrupted_daily": get_disrupted_routes_daily,
+    "disrupted_current": get_disrupted_routes_current,
+    "disruptions_line": get_gtfs_disruptions_by_line,
+    "causes": get_disruptions_by_cause,
+    "severity": get_disruptions_by_severity,
+}
+
+MONITORING_QUERIES = {
+    "monitoring_history": get_monitoring_history,
+    "monitoring_latest": get_monitoring_latest,
+}
+
+
+def get_dashboard_data(conn):
+    """Charge les résultats analytiques des pages réseau, fréquentation et perturbations."""
+    return {name: query(conn) for name, query in ANALYTICS_QUERIES.items()}

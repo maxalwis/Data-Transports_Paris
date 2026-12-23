@@ -19,3 +19,4 @@ orchestration/airflow_passwords.json
 htmlcov/
 coverage.xml
 Etapes.md
+.streamlit/secrets.toml

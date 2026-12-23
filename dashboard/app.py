@@ -1,26 +1,10 @@
 import streamlit as st
 import pandas as pd
 
-from database import get_connection
-from queries import (
-    get_network_metrics,
-    get_routes_by_type,
-    get_validations_by_date,
-    get_validations_by_network_date,
-    get_top_rail_stations,
-    get_validations_by_weekday,
-    get_validations_by_ticket,
-    get_validations_by_line,
-    get_disruption_metrics,
-    get_disruption_collection_period,
-    get_disrupted_routes_history,
-    get_disrupted_routes_daily,
-    get_disrupted_routes_current,
-    get_gtfs_disruptions_by_line,
-    get_disruptions_by_cause,
-    get_disruptions_by_severity
-)
-from components.charts import (
+from dashboard.database import get_connection
+from dashboard.queries import get_dashboard_data
+from dashboard.snapshot import is_demo_mode, load_snapshot
+from dashboard.components.charts import (
     route_labels,
     plot_routes_by_type,
     plot_validations_by_network_date,
@@ -32,9 +16,9 @@ from components.charts import (
     plot_disrupted_routes_percentage,
     plot_ranking
 )
-from components.styles import apply_styles, page_heading, sidebar_navigation, PRIMARY, ALERT
-from components.metrics import metric_card, metric_row
-from components.monitoring import show_monitoring
+from dashboard.components.styles import apply_styles, page_heading, sidebar_navigation, PRIMARY, ALERT
+from dashboard.components.metrics import metric_card, metric_row
+from dashboard.components.monitoring import show_monitoring
 
 
 st.set_page_config(
@@ -60,36 +44,45 @@ TRANSPORT_TYPES = {
 @st.cache_data(ttl=60)
 def load_data():
     with get_connection() as conn:
-        return {
-            "network": get_network_metrics(conn),
-            "routes_by_type": get_routes_by_type(conn),
-            "validations_date": get_validations_by_date(conn),
-            "validations_network_date": get_validations_by_network_date(conn),
-            "rail_stations": get_top_rail_stations(conn),
-            "validations_weekday": get_validations_by_weekday(conn),
-            "validations_ticket": get_validations_by_ticket(conn),
-            "validations_line": get_validations_by_line(conn),
-            "disruption_metrics": get_disruption_metrics(conn),
-            "disruption_period": get_disruption_collection_period(conn),
-            "disrupted_history": get_disrupted_routes_history(conn),
-            "disrupted_daily": get_disrupted_routes_daily(conn),
-            "disrupted_current": get_disrupted_routes_current(conn),
-            "disruptions_line": get_gtfs_disruptions_by_line(conn),
-            "causes": get_disruptions_by_cause(conn),
-            "severity": get_disruptions_by_severity(conn)
-        }
-
+        return get_dashboard_data(conn)
 
 
 apply_styles()
 page = sidebar_navigation()
 
+snapshot = None
+if is_demo_mode():
+    try:
+        snapshot = load_snapshot()
+    except (OSError, ValueError, KeyError, TypeError):
+        st.error("Le fichier de démonstration est absent ou invalide. "
+                 "Exécuter make export-demo depuis le projet local.")
+        st.stop()
+
+    date_export = snapshot.exported_at.tz_convert("Europe/Paris")
+    st.info(
+        f"Mode démonstration · Données exportées le "
+        f"{date_export:%d/%m/%Y à %H:%M} (heure de Paris). "
+        "Les données et les statuts ne sont pas actualisés en direct."
+    )
+    st.caption(
+        "Source : Île-de-France Mobilités · GTFS et PRIM (Licence Mobilités), "
+        "validations (licence du jeu de données). "
+        "[Conditions de réutilisation](https://prim.iledefrance-mobilites.fr/fr/licences)."
+    )
+
 if page == "Qualité des données":
-    show_monitoring()
+    monitoring = None
+    if snapshot is not None:
+        monitoring = (
+            snapshot.frames["monitoring_history"],
+            snapshot.frames["monitoring_latest"]
+        )
+    show_monitoring(monitoring)
     st.stop()
 
 try:
-    data = load_data()
+    data = snapshot.frames if snapshot is not None else load_data()
 except Exception as error:
     st.error(f"Impossible de charger les données dbt : {error}")
     st.stop()

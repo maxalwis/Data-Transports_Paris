@@ -1,7 +1,7 @@
 import pandas as pd
 import plotly.express as px
 
-from components.styles import PRIMARY, SURFACE, RAIL, ALERT, TEXT, MUTED, PALETTE
+from dashboard.components.styles import PRIMARY, SURFACE, RAIL, ALERT, TEXT, MUTED, PALETTE
 
 
 def format_number(value):

@@ -1,4 +1,4 @@
-.PHONY: setup build up start down restart logs ps clean rebuild db db-logs test coverage
+.PHONY: export-demo setup build up start down restart logs ps clean rebuild db db-logs test coverage
 
 # Build Docker images
 build:
@@ -57,3 +57,7 @@ rebuild:
 # Remove containers and local images
 clean:
 	docker compose down --rmi local
+
+# Export a read-only dashboard snapshot for Streamlit Cloud
+export-demo:
+	python -m scripts.export_demo
