@@ -1,10 +1,18 @@
 # Transport Paris Data
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://transports-paris-data.streamlit.app/)
+
 Projet de Data Engineering consacré aux transports en Île-de-France. Il automatise la collecte, la transformation, le stockage et l'analyse de données publiques d'Île-de-France Mobilités, du téléchargement des données sources jusqu'à leur visualisation dans un dashboard interactif.
 
-**3 pipelines ETL · 35 modèles dbt · 106 tests unitaires · 82,2 % de couverture du code ETL**
+**3 pipelines ETL · 35 modèles dbt · 114 tests automatisés · 82,2 % de couverture du code ETL**
 
 Sur un chargement de référence effectué pendant le développement, la table GTFS `stop_times` contenait plus de 14 millions de lignes. La volumétrie dépend des données publiées par les sources.
+
+## Démonstration en ligne
+
+https://transports-paris-data.streamlit.app/
+
+La démonstration utilise un instantané des données analytiques générées par le pipeline ETL. Elle est accessible sans installation locale, connexion PostgreSQL ni clé API PRIM. Les données ne sont pas actualisées en temps réel.
 
 ## Objectifs
 
